@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mặt tiền 2 xưởng 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: kỹ thuật, gọn, như bản phối cảnh của văn phòng kiến trúc công nghiệp
+   IDEA: một mô hình 3D trên bàn trình duyệt phương án, xoay được
+   PICTURE: phối cảnh toàn màn hình 2 xưởng sau cải tạo, đường phố phía trước
+   COLOUR+TYPE: ghi thép, kính tối, một màu nhấn thương hiệu; Barlow Condensed + Barlow
+   LAYOUT: canvas tràn màn hình, tiêu đề góc trên, thanh điều khiển dưới, thuyết minh trượt ra */
+:root{color-scheme:light dark;--panel:light-dark(rgba(255,255,255,.88),rgba(16,20,26,.86));--ink:light-dark(#15191e,#eef1f4);--mute:light-dark(#4a525b,#aab3bc);--line:light-dark(rgba(0,0,0,.12),rgba(255,255,255,.14));--on:light-dark(#15191e,#eef1f4);--onink:light-dark(#fff,#15191e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#cfd8e0;color:var(--ink);font:15px/1.5 Barlow,system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{position:fixed;inset:0}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hd{position:absolute;left:16px;top:16px;max-width:min(560px,calc(100% - 32px));background:var(--panel);backdrop-filter:blur(10px);padding:12px 16px;border-radius:10px;border:1px solid var(--line)}
+.hd h1{margin:0;font:700 26px/1.05 "Barlow Condensed",sans-serif;text-wrap:balance}
+.hd p{margin:4px 0 0;color:var(--mute);font-size:14px}
+#load{position:absolute;inset:0;display:grid;place-items:center;font:600 20px "Barlow Condensed",sans-serif;color:#2a3138;pointer-events:none}
+.bar{position:absolute;left:16px;right:16px;bottom:16px;display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:center;background:var(--panel);backdrop-filter:blur(10px);padding:10px 12px;border-radius:10px;border:1px solid var(--line);margin-inline:auto;max-width:1100px}
+.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.grp span{font-size:13px;color:var(--mute);margin-right:2px}
+button{font:600 14px Barlow,sans-serif;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mute)}
+button:focus-visible{outline:2px solid #1d5fd1;outline-offset:2px}
+button.on{background:var(--on);color:var(--onink);border-color:var(--on)}
+#panel{position:absolute;right:16px;top:16px;bottom:96px;width:min(380px,calc(100% - 32px));overflow:auto;background:var(--panel);backdrop-filter:blur(12px);border-radius:10px;border:1px solid var(--line);padding:16px 18px}
+#panel h2{margin:0 0 6px;font:700 22px/1.1 "Barlow Condensed",sans-serif}
+#panel h3{margin:16px 0 4px;font:700 17px "Barlow Condensed",sans-serif}
+#panel ul{margin:0;padding-left:18px}#panel li{margin:3px 0;font-size:14px}
+#panel .note{margin-top:14px;font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:10px}
+#panel .x{float:right;min-height:36px}
+@media(max-width:600px){.hd h1{font-size:21px}.hd p{display:none}.bar{left:8px;right:8px;bottom:8px;gap:6px 10px}button{padding:0 10px;font-size:13px}.grp span{display:none}#panel{top:auto;bottom:150px;height:55%}}
+</style>
+<div id="app">
+<canvas id="c" aria-label="Mô hình 3D phương án mặt tiền hai xưởng" role="img"></canvas>
+<div id="load">Đang tải mô hình 3D…</div>
+<header class="hd">
+<h1>Phương án mặt tiền 4 xưởng DETECH</h1>
+<p>4 xưởng liền nhau từ trái sang: 15 m · 8 m · 15 m · 8 m, cùng sâu 45 m. Kéo để xoay, cuộn hoặc chụm 2 ngón để phóng to.</p>
+</header>
+<nav class="bar" aria-label="Điều khiển mô hình">
+<div class="grp" id="views"><span>Góc nhìn</span>
+<button data-v="all" class="on">Toàn cảnh</button><button data-v="front">Chính diện</button><button data-v="x1">Xưởng 1</button><button data-v="x2">Xưởng 2</button></div>
+<div class="grp" id="schemes"><span>Phối màu</span>
+<button data-s="A" class="on">Ghi + xanh</button><button data-s="B">Trắng + đỏ</button></div>
+<div class="grp"><button id="night" aria-pressed="false">Ban đêm</button><button id="rot" aria-pressed="false">Tự xoay</button><button id="open" aria-pressed="false">Mở cửa</button><button id="trees" aria-pressed="false">Ẩn cây</button><button id="info" aria-expanded="false">Thuyết minh</button></div>
+</nav>
+<aside id="panel" hidden>
+<button class="x" id="close" aria-label="Đóng thuyết minh">Đóng</button>
+<h2>Thuyết minh phương án</h2>
+<h3>Xưởng 1 – mặt tiền 15 m, sâu 45 m</h3>
+<ul>
+<li>Cao 7,5 m tính từ sàn lên đỉnh mái. Mặt tiền hình chữ nhật cao ngang đỉnh mái, ốp tôn sóng vuông đứng, che kín tam giác mái phía sau; trên đỉnh có diềm thép.</li>
+<li>Mái tôn sóng vuông dốc 2 bên, đỉnh mái chạy vuông góc với mặt đường giống xưởng 2.</li>
+<li>Mái hiên 2 xưởng treo bằng thanh thép neo lên đỉnh tường, sát mái nhà (xưởng 1 neo ở cao 7,3 m, xưởng 2 ở cao 8,2 m).</li>
+<li>Phần mặt tiền dưới mái hiên (trên chân tường trắng, 2 bên và phía trên cửa) ốp lam chớp hộp 20 × 30 mm, đặt đứng, khoảng cách 60 mm. Không làm cửa sổ.</li>
+<li>1 cửa treo trượt 2 cánh rộng 5 m đặt chính giữa mặt tiền, đỉnh cửa ngang mái hiên (cao khoảng 5,8 m); 2 cánh đẩy sang 2 bên trên ray treo. Mỗi cánh: chân cửa cao 2 m bằng tôn phẳng, phía trên làm lam chớp hộp 20 × 30 mm để hở giống mặt tiền (bấm "Mở cửa" để xem).</li>
+<li>Mái hiên thép nằm ngang, chìa ra 3 m, cao 5,9 m ngang chân mái xưởng 1 và ngang mái hiên xưởng 2; có đèn LED dưới mái.</li>
+</ul>
+<h3>Xưởng 2 – mặt tiền 8 m, sâu 45 m</h3>
+<ul>
+<li>Bịt đầu hồi bằng tôn sóng đứng, viền diềm mái và cột góc. Xây sát xưởng 1, không có khe giữa.</li>
+<li>Cao 10 m tính từ sàn lên đỉnh mái. 1 cửa treo trượt 1 cánh rộng 4 m đặt chính giữa đầu hồi, đỉnh cửa ngang mái hiên, cánh đẩy sang trái (phía bên phải vướng khối cầu thang); chân cửa cao 2 m bằng tôn phẳng, phía trên là lam chớp hộp 20 × 30 mm. Không làm cửa sổ.</li>
+<li>Cửa khối cầu thang bên phải bằng nhôm phẳng, cao 2 m ngang chân tường xây. Mái đón chạy suốt 8 m che cả cửa và khối cầu thang.</li>
+<li>Lam thông gió ở đỉnh hồi.</li>
+</ul>
+<h3>Xưởng 3 và xưởng 4</h3>
+<ul><li>Giống hệt xưởng 1 và xưởng 2, xây nối tiếp bên phải: xưởng 3 rộng 15 m, xưởng 4 rộng 8 m. Tổng mặt tiền 4 xưởng 46 m.</li>
+<li>Riêng xưởng 4: cửa cầu thang nằm bên trái; cửa chính trượt sang phải.</li></ul>
+<h3>Phần chung</h3>
+<ul>
+<li>Chân tường cao khoảng 2 m sơn trắng (trát vữa hoặc ốp panel trắng) cho cả 2 xưởng, có chỉ tối ngăn với phần tôn phía trên.</li>
+<li>Sân trước đổ bê tông phẳng, kẻ vạch vàng, cột chắn bảo vệ góc cửa.</li>
+<li>Chuyển vật tư đang để trước cửa vào khu tập kết phía sau.</li>
+<li>Giữ lại cây xanh hiện có.</li>
+</ul>
+<p class="note">Kích thước ước lượng từ ảnh hiện trạng. Cần khảo sát, đo đạc và tính kết cấu tường vượt mái trước khi lập hồ sơ thi công.</p>
+</aside>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const load=document.getElementById('load');
+if(!window.THREE||!THREE.OrbitControls){load.textContent='Không tải được thư viện 3D. Hãy thử tải lại trang.';}
+else try{
+const SCH={
+ A:{clad1:'#d3d7db',clad2:'#d3d7db',accent:'#1d5fd1',fascia:'#1f2328',trim:'#c3c8cd',door:'#9aa1a8',fin:'#2b3036',plinth:'#3a3d41',body:'#8d949b',roof:'#7d848b'},
+ B:{clad1:'#3b4148',clad2:'#3b4148',accent:'#d0202e',fascia:'#24282d',trim:'#8f969d',door:'#c4c9ce',fin:'#c9cdd2',plinth:'#45484c',body:'#b5bac0',roof:'#8a9097'}
+};
+let sc=SCH.A,night=false;
+const cv=document.getElementById('c');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+const S=new THREE.Scene();
+const DAY=new THREE.Color('#cdd7e0'),NIGHT=new THREE.Color('#0d1420');
+S.background=DAY.clone();S.fog=new THREE.Fog(DAY.clone(),90,280);
+const cam=new THREE.PerspectiveCamera(38,1,.5,600);
+const ctl=new THREE.OrbitControls(cam,cv);
+ctl.enableDamping=true;ctl.maxPolarAngle=1.52;ctl.minDistance=8;ctl.maxDistance=150;ctl.autoRotateSpeed=.6;
+
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const reg=[];
+function M(role,o){const m=new THREE.MeshStandardMaterial(Object.assign({roughness:.55,metalness:.25},o||{}));if(role)reg.push([m,role]);return m}
+function ribCanvas(v){const c=document.createElement('canvas');c.width=v?64:4;c.height=v?4:64;const g=c.getContext('2d');const gr=v?g.createLinearGradient(0,0,64,0):g.createLinearGradient(0,0,0,64);[[0,'#fff'],[.3,'#f2f2f2'],[.45,'#b9b9b9'],[.55,'#8c8c8c'],[.66,'#d8d8d8'],[1,'#fff']].forEach(s=>gr.addColorStop(s[0],s[1]));g.fillStyle=gr;g.fillRect(0,0,c.width,c.height);return c}
+const RV=ribCanvas(true),RH=ribCanvas(false);
+function tex(c,rx,ry){const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t}
+let T=null;
+function add(geo,mat,x,y,z,cast){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=cast!==false;m.receiveShadow=true;(T||S).add(m);return m}
+function box(w,h,d,mat,x,y,z,cast){return add(new THREE.BoxGeometry(w,h,d),mat,x,y,z,cast)}
+
+const trimM=M('trim',{metalness:.5,roughness:.4}),fasciaM=M('fascia',{roughness:.5}),accentM=M('accent',{roughness:.4}),plinthM=M('plinth',{roughness:.85,metalness:0}),bodyM=M('body'),roofM=M('roof',{roughness:.6}),finM=M('fin',{metalness:.6,roughness:.35});
+const baseM=M(null,{color:'#f4f3ef',roughness:.85,metalness:0});
+const glassM=new THREE.MeshStandardMaterial({color:'#34495a',roughness:.08,metalness:.55,emissive:'#ffbe73',emissiveIntensity:0});
+const lampM=new THREE.MeshStandardMaterial({color:'#ffffff',emissive:'#fff1d4',emissiveIntensity:.25});
+const yellowM=M(null,{color:'#e8b915',roughness:.6,metalness:0});
+const concM=M(null,{color:'#b9b7b0',roughness:.95,metalness:0});
+
+/* ---------- Cửa treo trượt 2 cánh, đỉnh cửa ngang mái hiên ---------- */
+const slides=[];let doorOpen=0,doorE=0;
+function slideDoor(cx,w,h,dir){
+ box(w,h,.02,M(null,{color:'#121417',roughness:.9,metalness:0}),cx,h/2,.38,false);
+ box(w*2+.3,.14,.18,trimM,dir?cx+dir*w/2:cx,h-.07,.6);
+ const dm=M('door',{metalness:.5,roughness:.35}),top=h-.16;
+ const part=(g,geo,mat,x,y,z)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;g.add(o);return o};
+ const leaves=dir?[{x:cx,lw:w+.06,dx:dir*w,sg:dir}]:[-1,1].map(sg=>({x:cx+sg*w/4,lw:w/2+.04,dx:sg*w/2,sg}));
+ for(const L of leaves){const {lw,sg}=L,g=new THREE.Group();g.position.set(L.x,0,.64);T.add(g);
+  // phần dưới 2 m: tấm kín; từ 2 m lên tới ray: lam chớp hộp 20x30 để hở giống mặt tiền xưởng 1
+  part(g,new THREE.BoxGeometry(lw,1.98,.06),dm,0,1.01,0);
+  part(g,new THREE.BoxGeometry(lw,.08,.08),finM,0,2.02,0);part(g,new THREE.BoxGeometry(lw,.08,.08),finM,0,top-.04,0);
+  [-1,1].forEach(k=>part(g,new THREE.BoxGeometry(.08,top-2,.08),finM,k*(lw/2-.04),(2+top)/2,0));
+  const bh=top-2.12,n=Math.floor((lw-.16)/.06),im=new THREE.InstancedMesh(new THREE.BoxGeometry(.02,bh,.03),finM,n),o3=new THREE.Object3D();
+  for(let i=0;i<n;i++){o3.position.set(-lw/2+.11+i*.06,2.06+bh/2,0);o3.updateMatrix();im.setMatrixAt(i,o3.matrix);}
+  im.castShadow=true;g.add(im);
+  part(g,new THREE.BoxGeometry(.05,.7,.06),trimM,-sg*(lw/2-.18),1.1,.06);
+  slides.push({o:g,x0:g.position.x,dx:L.dx});}}
+
+function buildPair(m){ // m: đảo khối cầu thang sang trái (xưởng 4)
+/* ---------- XƯỞNG 1: mặt tiền 15 m, sâu 45 m (x -15..0) ---------- */
+box(15,5.9,45,bodyM,-7.5,2.95,-22.7);
+{// mái dốc 2 bên, đầu hồi tam giác quay ra mặt đường như xưởng 2
+ const sh=new THREE.Shape();sh.moveTo(-7.5,5.9);sh.lineTo(0,7.3);sh.lineTo(7.5,5.9);sh.lineTo(-7.5,5.9);
+ add(new THREE.ExtrudeGeometry(sh,{depth:45,bevelEnabled:false}),bodyM,-7.5,0,-45.2);
+ const a=Math.atan2(1.4,7.6),W=Math.hypot(7.6,1.4)+.05;
+ const rm=M('roof',{map:tex(RH,1,45.4/.28),roughness:.45,metalness:.45});
+ const l=box(W,.12,45.4,rm,-11.3,6.66,-22.6);l.rotation.z=a;
+ const r=box(W,.12,45.4,rm,-3.7,6.66,-22.6);r.rotation.z=-a;
+ box(.36,.16,45.4,trimM,-7.5,7.36,-22.6);
+ // đầu hồi làm vuông: tường vượt mái chữ nhật che phần tam giác
+ box(15.2,.16,.5,trimM,-7.5,7.58,.2);}
+box(15,7.5,.3,M('clad1',{map:tex(RV,15/.32,1),roughness:.5,metalness:.35}),-7.5,3.75,.15);
+box(15,2,.36,baseM,-7.5,1,.18);box(15,.06,.4,fasciaM,-7.5,2.02,.2);box(15,.12,.38,plinthM,-7.5,.06,.19);
+// lam chớp hộp 20x30 mm dưới mái hiên (bỏ cửa sổ)
+function louver(x0,x1,y0,y1){const p=.06,n=Math.floor((x1-x0)/p),h=y1-y0;
+ const im=new THREE.InstancedMesh(new THREE.BoxGeometry(.02,h,.03),finM,n);const o=new THREE.Object3D();
+ for(let i=0;i<n;i++){o.position.set(x0+p/2+i*p,y0+h/2,.43);o.updateMatrix();im.setMatrixAt(i,o.matrix);}
+ im.castShadow=true;im.receiveShadow=true;T.add(im);
+ box(x1-x0,.06,.12,finM,(x0+x1)/2,y0+.03,.4);box(x1-x0,.06,.12,finM,(x0+x1)/2,y1-.03,.4);}
+louver(-15,-10,2.06,5.77);louver(-5,0,2.06,5.77);
+slideDoor(-7.5,5,5.77);
+box(15.2,.26,3,fasciaM,-7.6,5.9,1.8);
+box(15.2,.3,.12,accentM,-7.6,5.9,3.32);
+// thanh treo mái hiên neo lên đỉnh tường / mái nhà
+function rod(x,y0,y1){const z0=.35,z1=3.15,dy=y1-y0,dz=z1-z0,L=Math.hypot(dy,dz);
+ const r=box(.07,.07,L,trimM,x,(y0+y1)/2,(z0+z1)/2);r.rotation.x=Math.atan2(-dy,dz);
+ box(.22,.3,.06,trimM,x,y0,.33);box(.14,.14,.14,trimM,x,y1,z1);}
+[-13.5,-9.5,-5.5,-1.5].forEach(x=>rod(x,7.3,6.03));
+for(let x=-13.8;x<=-1;x+=2.55)box(.9,.04,.3,lampM,x,5.76,1.9,false);
+add(new THREE.CylinderGeometry(.08,.08,7.3,8),trimM,-14.8,3.65,.75);
+
+/* ---------- XƯỞNG 2: mặt tiền 8 m, sâu 45 m (x 0..8), sát xưởng 1 ---------- */
+box(8,8.6,45,bodyM,4,4.3,-22.7);
+{const sh=new THREE.Shape();sh.moveTo(-4.2,8.6);sh.lineTo(0,10.05);sh.lineTo(4.2,8.6);sh.lineTo(-4.2,8.6);
+ add(new THREE.ExtrudeGeometry(sh,{depth:45,bevelEnabled:false}),roofM,4,0,-45.2);}
+{const sh=new THREE.Shape();sh.moveTo(-4,0);sh.lineTo(4,0);sh.lineTo(4,8.6);sh.lineTo(0,10);sh.lineTo(-4,8.6);sh.lineTo(-4,0);
+ add(new THREE.ExtrudeGeometry(sh,{depth:.3,bevelEnabled:false}),M('clad2',{map:tex(RV,1/.32,1),roughness:.45,metalness:.35}),4,0,0);}
+box(8,2,.36,baseM,4,1,.18);box(8,.06,.4,fasciaM,4,2.02,.2);box(8,.12,.38,plinthM,4,.06,.19);
+box(.4,8.6,.5,trimM,.2,4.3,.27);box(.4,8.6,.5,trimM,7.8,4.3,.27);
+{const a=Math.atan2(1.4,4),L=Math.hypot(4,1.4)+.4;
+ const l=box(L,.3,.5,trimM,2,9.42,.27);l.rotation.z=a;const r=box(L,.3,.5,trimM,6,9.42,.27);r.rotation.z=-a;}
+slideDoor(4,4,5.77,m?1:-1);
+// khối cầu thang: lam nhôm, cao ngang đầu cửa chính
+{// cửa cầu thang: nhôm phẳng, cao 2 m
+ const cx=m?.95:7.05,alu=M(null,{color:'#c8ccd0',metalness:.75,roughness:.28});
+ box(1.1,1.95,.05,alu,cx,.99,.4);
+ box(1.3,.08,.12,trimM,cx,2.0,.42);box(.08,2,.12,trimM,cx-.61,1,.42);box(.08,2,.12,trimM,cx+.61,1,.42);
+ box(.04,.3,.06,trimM,m?cx+.4:cx-.4,1.05,.46);}
+box(8.2,.26,3,fasciaM,4,5.9,1.8);
+box(8.2,.3,.12,accentM,4,5.9,3.32);
+[2.5,4,5.5].forEach(x=>box(.8,.04,.3,lampM,x,5.76,1.9,false));
+[1.2,4,6.8].forEach(x=>rod(x,8.2,6.03));
+for(let i=0;i<3;i++)box(1.4-i*.4,.07,.2,fasciaM,4,8.95+i*.27,.35);
+
+}
+/* 4 xưởng: cặp xưởng 1-2 và cặp xưởng 3-4 giống hệt, nối tiếp bên phải */
+for(const [ox,m] of [[0,false],[23,true]]){T=new THREE.Group();T.position.x=ox;S.add(T);buildPair(m);}
+T=S;
+
+/* ---------- Biển hiệu ---------- */
+const signs=[];
+function sign(w,h,draw,x,y,z){const c=document.createElement('canvas');c.width=2048;c.height=Math.round(2048*h/w);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;
+ const m=new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:'#ffffff',emissiveIntensity:0,roughness:.5});add(new THREE.PlaneGeometry(w,h),m,x,y,z,false);signs.push({c,t,draw,m});}
+const F='"Barlow Condensed",Arial Narrow,sans-serif';
+function drawSigns(){signs.forEach(s=>{const g=s.c.getContext('2d');g.clearRect(0,0,s.c.width,s.c.height);g.textAlign='left';s.draw(g,s.c.width,s.c.height);s.t.needsUpdate=true;});}
+
+/* ---------- Sân, đường, cây ---------- */
+add(new THREE.PlaneGeometry(500,500).rotateX(-Math.PI/2),M(null,{color:'#7d8270',roughness:1,metalness:0}),0,-.02,0,false);
+box(90,.12,4.2,concM,8,.06,2.1,false);
+box(90,.02,.14,yellowM,8,.13,3.9,false);
+[[-7.5,5],[4,4],[15.5,5],[27,4]].forEach(([cx,w])=>{[cx-w/2,cx+w/2].forEach(x=>{box(.14,.02,3.4,yellowM,x,.13,2.1,false);
+ add(new THREE.CylinderGeometry(.11,.11,1,10),yellowM,x+(x<cx?-.35:.35),.62,1.3);});});
+box(90,.2,.25,M(null,{color:'#d4d2cb',roughness:.9,metalness:0}),8,.1,4.3,false);
+add(new THREE.PlaneGeometry(220,12).rotateX(-Math.PI/2),M(null,{color:'#3d4146',roughness:.9,metalness:0}),0,.005,10.4,false);
+for(let x=-100;x<100;x+=6)box(3,.01,.15,M(null,{color:'#e9e9e2',roughness:.8,metalness:0}),x,.012,10.4,false);
+box(220,.15,3,concM,0,.07,17.9,false);
+box(22,6,45,M(null,{color:'#9a9d9e',roughness:.9,metalness:0}),-26.2,3,-22.9);
+box(16,5,45,M(null,{color:'#a5a7a6',roughness:.9,metalness:0}),39.2,2.5,-22.9);
+const treeG=new THREE.Group();S.add(treeG);
+function tree(x,z,h,s){const tm=M(null,{color:'#5b4a3b',roughness:.9,metalness:0}),fm=M(null,{color:'#56703c',roughness:.9,metalness:0,flatShading:true});
+ const t=new THREE.Mesh(new THREE.CylinderGeometry(.16*s,.34*s,h,7),tm);t.position.set(x,h/2,z);t.castShadow=true;treeG.add(t);
+ for(let i=0;i<10;i++){const b=new THREE.Mesh(new THREE.IcosahedronGeometry((1.3+rnd()*1.5)*s,0),fm);b.position.set(x+(rnd()-.5)*6.5*s,h+(rnd()-.35)*3.2*s,z+(rnd()-.5)*4*s);b.castShadow=true;treeG.add(b);}}
+tree(-.4,3,9,1.05);tree(-21,2.6,7,1);tree(22.6,3,9,1.05);tree(36,2.6,6.5,.9);
+
+/* ---------- Ánh sáng ---------- */
+const hemi=new THREE.HemisphereLight('#e2ebf4','#6c6a5e',.75);S.add(hemi);
+const sun=new THREE.DirectionalLight('#fff3e2',1.7);sun.position.set(32,42,38);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-55,right:55,top:40,bottom:-40,near:1,far:160});sun.shadow.bias=-.0006;S.add(sun);
+const pts=[-12,-7.5,-3,4,11,15.5,20,27].map(x=>{const p=new THREE.PointLight('#ffd9a3',0,16,2);p.position.set(x,5.2,2.8);S.add(p);return p;});
+
+function applyScheme(){reg.forEach(([m,r])=>m.color.set(sc[r]));drawSigns();}
+function applyNight(){const n=night;S.background.copy(n?NIGHT:DAY);S.fog.color.copy(n?NIGHT:DAY);
+ hemi.intensity=n?.13:.75;hemi.color.set(n?'#6b7fa6':'#e2ebf4');sun.intensity=n?.12:1.7;sun.color.set(n?'#9fb4dd':'#fff3e2');
+ glassM.emissiveIntensity=n?.75:0;lampM.emissiveIntensity=n?2.2:.25;signs.forEach(s=>s.m.emissiveIntensity=n?1:0);pts.forEach(p=>p.intensity=n?1.4:0);
+ document.body.style.background=n?'#0d1420':'#cfd8e0';}
+
+const VIEWS={all:[[36,14,46],[8,5,-1]],front:[[8,6.5,62],[8,6.5,0]],x1:[[-14,5,17],[-7.5,4.8,0]],x2:[[12,5.5,16],[4,5.2,0]]};
+let anim=null;
+function go(v){const[p,t]=VIEWS[v];anim={t:0,p0:cam.position.clone(),t0:ctl.target.clone(),p1:new THREE.Vector3(...p),t1:new THREE.Vector3(...t)};}
+cam.position.set(...VIEWS.all[0]);ctl.target.set(...VIEWS.all[1]);
+
+const wrap=document.getElementById('app');
+const ro=new ResizeObserver(()=>{const w=wrap.clientWidth,h=wrap.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?52:38;cam.updateProjectionMatrix();});ro.observe(wrap);
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(anim){anim.t=Math.min(1,anim.t+dt/1.1);const e=anim.t<.5?2*anim.t*anim.t:1-Math.pow(-2*anim.t+2,2)/2;cam.position.lerpVectors(anim.p0,anim.p1,e);ctl.target.lerpVectors(anim.t0,anim.t1,e);if(anim.t>=1)anim=null;}
+ if(doorE!==doorOpen){doorE=Math.min(1,Math.max(0,doorE+Math.sign(doorOpen-doorE)*dt/1.8));const e=doorE<.5?2*doorE*doorE:1-Math.pow(-2*doorE+2,2)/2;
+  slides.forEach(d=>{d.o.position.x=d.x0+d.dx*e;});}
+ ctl.update();R.render(S,cam);requestAnimationFrame(loop);}
+
+applyScheme();applyNight();
+if(document.fonts)document.fonts.ready.then(drawSigns);
+load.remove();requestAnimationFrame(loop);
+
+function seg(id,attr,fn){const g=document.getElementById(id);g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;g.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));fn(b.dataset[attr]);});}
+seg('views','v',go);
+seg('schemes','s',k=>{sc=SCH[k];applyScheme();});
+function tog(id,fn){const b=document.getElementById(id);b.addEventListener('click',()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);b.classList.toggle('on',on);fn(on);});}
+tog('night',on=>{night=on;applyNight();});
+tog('rot',on=>{ctl.autoRotate=on;});
+tog('trees',on=>{treeG.visible=!on;});
+tog('open',on=>{doorOpen=on?1:0;});
+const panel=document.getElementById('panel'),info=document.getElementById('info');
+function setPanel(o){panel.hidden=!o;info.classList.toggle('on',o);info.setAttribute('aria-expanded',o);}
+info.addEventListener('click',()=>setPanel(panel.hidden));
+document.getElementById('close').addEventListener('click',()=>setPanel(false));
+}catch(err){load.textContent='Trình duyệt chưa hỗ trợ WebGL nên không hiển thị được mô hình 3D.';console.error(err);}
+}
+</script>
+</body>
+</html>
