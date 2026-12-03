@@ -77,7 +77,7 @@ button.on{background:var(--on);color:var(--onink);border-color:var(--on)}
 </ul>
 <h3>Xưởng 3 và xưởng 4</h3>
 <ul><li>Giống hệt xưởng 1 và xưởng 2, xây nối tiếp bên phải: xưởng 3 rộng 15 m, xưởng 4 rộng 8 m. Tổng mặt tiền 4 xưởng 46 m.</li>
-<li>Riêng xưởng 4: cửa cầu thang nằm bên trái; cửa chính trượt sang phải.</li></ul>
+<li>Xưởng 4: cửa cầu thang nằm bên phải, cửa chính trượt sang trái giống xưởng 2.</li></ul>
 <h3>Phần chung</h3>
 <ul>
 <li>Chân tường cao khoảng 2 m sơn trắng (trát vữa hoặc ốp panel trắng) cho cả 2 xưởng, có chỉ tối ngăn với phần tôn phía trên.</li>
@@ -206,7 +206,7 @@ for(let i=0;i<3;i++)box(1.4-i*.4,.07,.2,fasciaM,4,8.95+i*.27,.35);
 
 }
 /* 4 xưởng: cặp xưởng 1-2 và cặp xưởng 3-4 giống hệt, nối tiếp bên phải */
-for(const [ox,m] of [[0,false],[23,true]]){T=new THREE.Group();T.position.x=ox;S.add(T);buildPair(m);}
+for(const [ox,m] of [[0,false],[23,false]]){T=new THREE.Group();T.position.x=ox;S.add(T);buildPair(m);}
 T=S;
 
 /* ---------- Biển hiệu ---------- */
