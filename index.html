@@ -77,7 +77,7 @@ button.on{background:var(--on);color:var(--onink);border-color:var(--on)}
 </ul>
 <h3>Xưởng 3 và xưởng 4</h3>
 <ul><li>Giống hệt xưởng 1 và xưởng 2, xây nối tiếp bên phải: xưởng 3 rộng 15 m, xưởng 4 rộng 8 m. Tổng mặt tiền 4 xưởng 46 m.</li>
-<li>Xưởng 4: cửa cầu thang nằm bên phải, cửa chính trượt sang trái giống xưởng 2. Xưởng 4 thấp hơn xưởng 2 khoảng 0,6 m (đỉnh mái 9,4 m).</li></ul>
+<li>Xưởng 4: không làm cửa cầu thang; cửa chính trượt sang trái giống xưởng 2. Xưởng 4 thấp hơn xưởng 2 khoảng 0,6 m (đỉnh mái 9,4 m).</li></ul>
 <h3>Phần chung</h3>
 <ul>
 <li>Chân tường cao khoảng 2 m sơn trắng (trát vữa hoặc ốp panel trắng) cho cả 4 xưởng, có chỉ tối ngăn với phần tôn phía trên.</li>
@@ -148,7 +148,7 @@ function slideDoor(cx,w,h,dir){
   part(g,new THREE.BoxGeometry(.05,.7,.06),trimM,-sg*(lw/2-.18),1.1,.06);
   slides.push({o:g,x0:g.position.x,dx:L.dx});}}
 
-function buildPair(m,dh){ // m: đảo khối cầu thang sang trái (xưởng 4)
+function buildPair(m,dh,ns){ // m: đảo khối cầu thang sang trái (xưởng 4)
 /* ---------- XƯỞNG 1: mặt tiền 15 m, sâu 45 m (x -15..0) ---------- */
 box(15,5.9,45,bodyM,-7.5,2.95,-22.7);
 {// mái dốc 2 bên, đầu hồi tam giác quay ra mặt đường như xưởng 2
@@ -194,7 +194,7 @@ box(.4,E,.5,trimM,.2,E/2,.27);box(.4,E,.5,trimM,7.8,E/2,.27);
  const l=box(L,.3,.5,trimM,2,E+.82,.27);l.rotation.z=a;const r=box(L,.3,.5,trimM,6,E+.82,.27);r.rotation.z=-a;}
 slideDoor(4,4,5.77,m?1:-1);
 // khối cầu thang: lam nhôm, cao ngang đầu cửa chính
-{// cửa cầu thang: nhôm phẳng, cao 2 m
+if(!ns){// cửa cầu thang: nhôm phẳng, cao 2 m (xưởng 4 không có)
  const cx=m?.95:7.05,alu=M(null,{color:'#c8ccd0',metalness:.75,roughness:.28});
  box(1.1,1.95,.05,alu,cx,.99,.4);
  box(1.3,.08,.12,trimM,cx,2.0,.42);box(.08,2,.12,trimM,cx-.61,1,.42);box(.08,2,.12,trimM,cx+.61,1,.42);
@@ -207,7 +207,7 @@ for(let i=0;i<3;i++)box(1.4-i*.4,.07,.2,fasciaM,4,E+.35+i*.27,.35);
 
 }
 /* 4 xưởng: cặp xưởng 1-2 và cặp xưởng 3-4 giống hệt, nối tiếp bên phải */
-for(const [ox,m,dh] of [[0,false,0],[23,false,.6]]){T=new THREE.Group();T.position.x=ox;S.add(T);buildPair(m,dh);}
+for(const [ox,m,dh,ns] of [[0,false,0,false],[23,false,.6,true]]){T=new THREE.Group();T.position.x=ox;S.add(T);buildPair(m,dh,ns);}
 T=S;
 
 /* ---------- Biển hiệu ---------- */
